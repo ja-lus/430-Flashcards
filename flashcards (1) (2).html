@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Health Care Terminology Flashcards</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+  h1 { color: #1a365d; margin-bottom: 6px; font-size: 1.6rem; text-align: center; }
+  .subtitle { color: #4a5568; margin-bottom: 20px; font-size: 0.9rem; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; justify-content: center; align-items: center; width: 100%; max-width: 700px; }
+  select { padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e0; background: white; font-size: 0.9rem; color: #2d3748; cursor: pointer; }
+  .btn { padding: 8px 18px; border-radius: 8px; border: none; cursor: pointer; font-size: 0.9rem; font-weight: 600; transition: all 0.15s; }
+  .btn-primary { background: #3182ce; color: white; }
+  .btn-primary:hover { background: #2b6cb0; }
+  .btn-secondary { background: #e2e8f0; color: #2d3748; }
+  .btn-secondary:hover { background: #cbd5e0; }
+  .btn-success { background: #38a169; color: white; }
+  .btn-success:hover { background: #2f855a; }
+
+  .stats { display: flex; gap: 20px; margin-bottom: 18px; }
+  .stat { text-align: center; }
+  .stat-num { font-size: 1.4rem; font-weight: 700; color: #2d3748; }
+  .stat-label { font-size: 0.75rem; color: #718096; }
+
+  .progress-bar { width: 100%; max-width: 700px; height: 6px; background: #e2e8f0; border-radius: 3px; margin-bottom: 24px; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #3182ce, #63b3ed); border-radius: 3px; transition: width 0.3s; }
+
+  .card-container { perspective: 1000px; width: 100%; max-width: 700px; height: 280px; margin-bottom: 24px; cursor: pointer; }
+  .card { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.5s; }
+  .card.flipped { transform: rotateY(180deg); }
+  .card-face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 16px; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 30px; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,0.12); }
+  .card-front { background: linear-gradient(135deg, #1a365d, #2b6cb0); color: white; }
+  .card-back { background: white; color: #2d3748; transform: rotateY(180deg); }
+  .card-chapter { font-size: 0.75rem; font-weight: 600; opacity: 0.7; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px; }
+  .card-term { font-size: 1.5rem; font-weight: 700; line-height: 1.3; }
+  .card-back .card-chapter { color: #3182ce; opacity: 1; }
+  .card-definition { font-size: 0.95rem; line-height: 1.6; color: #4a5568; overflow-y: auto; max-height: 200px; }
+  .flip-hint { font-size: 0.75rem; opacity: 0.6; margin-top: 14px; }
+
+  .nav { display: flex; gap: 12px; align-items: center; margin-bottom: 20px; }
+  .card-count { color: #4a5568; font-size: 0.9rem; font-weight: 600; min-width: 90px; text-align: center; }
+
+  .feedback { display: flex; gap: 12px; margin-bottom: 16px; }
+  .btn-know { background: #48bb78; color: white; padding: 10px 24px; }
+  .btn-know:hover { background: #38a169; }
+  .btn-study { background: #fc8181; color: white; padding: 10px 24px; }
+  .btn-study:hover { background: #f56565; }
+
+  .completion { display: none; flex-direction: column; align-items: center; gap: 12px; background: white; border-radius: 16px; padding: 40px; max-width: 500px; text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,0.1); }
+  .completion h2 { color: #1a365d; font-size: 1.6rem; }
+  .completion p { color: #4a5568; }
+  .score { font-size: 2.5rem; font-weight: 800; color: #3182ce; }
+
+  .shuffle-icon { margin-right: 4px; }
+</style>
+</head>
+<body>
+<h1>📚 Health Care Terminology Flashcards</h1>
+<p class="subtitle">Click a card to reveal the definition</p>
+
+<div class="controls">
+  <select id="chapterFilter" onchange="filterCards()">
+    <option value="all">All Chapters</option>
+    <option value="1">Chapter 1</option>
+    <option value="2">Chapter 2</option>
+    <option value="3">Chapter 3</option>
+    <option value="4">Chapter 4</option>
+    <option value="5">Chapter 5</option>
+    <option value="6">Chapter 6</option>
+    <option value="7">Chapter 7</option>
+    <option value="8">Chapter 8</option>
+    <option value="9">Chapter 9</option>
+    <option value="10">Chapter 10</option>
+    <option value="11">Chapter 11</option>
+    <option value="12">Chapter 12</option>
+    <option value="13">Chapter 13</option>
+    <option value="14">Chapter 14</option>
+  </select>
+  <button class="btn btn-secondary" onclick="shuffleCards()">🔀 Shuffle</button>
+  <button class="btn btn-secondary" onclick="resetProgress()">↩ Reset</button>
+  <button class="btn btn-primary" onclick="studyUnknown()">📖 Study Unsure Only</button>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-num" id="totalCount">0</div><div class="stat-label">Total</div></div>
+  <div class="stat"><div class="stat-num" id="knownCount" style="color:#38a169">0</div><div class="stat-label">Know It</div></div>
+  <div class="stat"><div class="stat-num" id="studyCount" style="color:#e53e3e">0</div><div class="stat-label">Still Learning</div></div>
+</div>
+
+<div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+
+<div class="card-container" onclick="flipCard()">
+  <div class="card" id="flashcard">
+    <div class="card-face card-front">
+      <div class="card-chapter" id="frontChapter"></div>
+      <div class="card-term" id="cardTerm"></div>
+      <div class="flip-hint">Click to reveal definition</div>
+    </div>
+    <div class="card-face card-back">
+      <div class="card-chapter" id="backChapter"></div>
+      <div class="card-definition" id="cardDefinition"></div>
+    </div>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="btn btn-secondary" onclick="prevCard()">← Prev</button>
+  <span class="card-count" id="cardCount">1 / 0</span>
+  <button class="btn btn-secondary" onclick="nextCard()">Next →</button>
+</div>
+
+<div class="feedback">
+  <button class="btn btn-study" onclick="markCard('study')">😕 Still Learning</button>
+  <button class="btn btn-know" onclick="markCard('know')">✅ Know It!</button>
+</div>
+
+<div class="completion" id="completion">
+  <div>🎉</div>
+  <h2>Round Complete!</h2>
+  <div class="score" id="finalScore"></div>
+  <p id="completionMsg"></p>
+  <button class="btn btn-primary" onclick="restartDeck()">🔁 Restart Deck</button>
+  <button class="btn btn-secondary" onclick="studyUnknown()">📖 Study Unsure Cards</button>
+</div>
+
+<script>
+const ALL_CARDS = [
+  // Chapter 1
+  {ch:1, term:"Access", def:"The ability of persons needing health services to obtain appropriate care in a timely manner. Access is not the same as health insurance coverage, although insurance coverage is a strong predictor of access to primary care services."},
+  {ch:1, term:"Affordable Care Act (ACA)", def:"Comprehensive health care reform law enacted in March 2010 that has three primary goals: make affordable health insurance available to more people; expand the Medicaid program to cover all adults with income below 138% of the federal poverty level; and support innovative medical care delivery methods designed to lower the costs of health care."},
+  {ch:1, term:"Capitation", def:"A reimbursement mechanism in which providers receive a fixed payment for each enrollee under their care; covers all services that a health plan enrollee may need for a year."},
+  {ch:1, term:"Children's Health Insurance Program (CHIP)", def:"Publicly funded program that provides health insurance coverage to children in uninsured families and families that do not qualify for Medicaid."},
+  {ch:1, term:"Enrollee", def:"A person enrolled in a health plan, especially in a managed care plan."},
+  {ch:1, term:"Integrated Delivery System (IDS)", def:"A network of organizations that provides or arranges to provide a coordinated continuum of services to a defined population and is willing to be held clinically and fiscally accountable for the outcomes and health status of the population serviced."},
+  {ch:1, term:"Health Plan", def:"The contract between the MCO and the enrollee that describes covered health services."},
+  {ch:1, term:"Item-based Pricing", def:"Refers to the costs of ancillary services that often accompany major procedures such as surgery."},
+  {ch:1, term:"Package Pricing", def:"Bundling of fees for services bundled for an episode of care."},
+  {ch:1, term:"Long-term Care (LTC)", def:"Medical and nonmedical care for individuals with chronic health issues and disabilities that prevent them from performing regular daily tasks. Delivered in various settings such as patients' homes, assisted living facilities, and nursing homes."},
+  {ch:1, term:"Managed Care", def:"A system that integrates the functions of financing, insurance, delivery, and payment and uses mechanisms to control costs and utilization of services."},
+  {ch:1, term:"Market Justice", def:"A distributional principle according to which health care is most equitably distributed through the market forces of supply and demand, rather than government interventions."},
+  {ch:1, term:"Medicaid", def:"A joint federal–state program of health insurance for the low-income adults, children, the elderly, and the disabled."},
+  {ch:1, term:"Medicare", def:"A federal program of health insurance for the elderly, certain disabled individuals, and people with end-stage renal disease."},
+  {ch:1, term:"Provider-induced Demand", def:"Artificial demand for health care services created by providers with a financial interest in ordering further treatments."},
+  {ch:1, term:"Social Justice", def:"A distribution principle which emphasizes the well-being of the community over that of the individual; according to which health care is most equitably distributed by a government-run national health care program."},
+  {ch:1, term:"TriCare", def:"A health insurance program financed by the Department of Defense that permits families and dependents of active-duty or retired career military personnel to receive care from both private and military medical care facilities."},
+  {ch:1, term:"Veterans Integrated Service Networks (VISNs)", def:"Responsible for coordinating the activities of the hospitals, outpatient clinics, nursing homes, and other facilities located within its jurisdiction."},
+  {ch:1, term:"Vulnerable Populations", def:"Persons with health needs but inadequate resources to address them."},
+  // Chapter 2
+  {ch:2, term:"Acute Condition", def:"Relatively severe, episodic (of short duration), and often treatable. Subject to recovery, and treatment is generally provided in a hospital."},
+  {ch:2, term:"Behavioral Factors", def:"Individual lifestyles are a key determinant of health. For example, diet, exercise, stress management, risky or unhealthy behaviors, and other individual choices play a major role in most significant health problems."},
+  {ch:2, term:"Chronic Condition", def:"Less severe but of long and continuous duration. The patient may not fully recover. Examples include asthma, diabetes, and hypertension."},
+  {ch:2, term:"Demand-side Rationing", def:"Prices and ability to pay ration the quantity and type of health care services people consume."},
+  {ch:2, term:"Determinants of Health", def:"The leading determinants of health classified into four main categories: environment, behavior and lifestyle, heredity, and medical care."},
+  {ch:2, term:"Disease", def:"Based on a medical professional's evaluation of a person's health state."},
+  {ch:2, term:"Environmental Factors", def:"Encompass the physical, socioeconomic, sociopolitical, and sociocultural dimensions of life."},
+  {ch:2, term:"Health", def:"A complete state of physical, mental, and social well-being, and not merely the absence of disease or infirmity."},
+  {ch:2, term:"Health Care Delivery System", def:"All the activities aimed at promoting, restoring, or maintaining health."},
+  {ch:2, term:"Healthy People 2020", def:"Goals include attaining high-quality, longer lives free of preventable disease; achieving health equity; creating social and physical environments that promote good health; and promoting quality of life and healthy behaviors across all life stages."},
+  {ch:2, term:"Heredity", def:"The genetic makeup of an individual that could influence one's health status."},
+  {ch:2, term:"Holistic Medicine", def:"Incorporates the spiritual dimension in addition to the physical, mental, and social aspects of health to treat the whole person."},
+  {ch:2, term:"Illness", def:"Recognized by means of a person's own perceptions and evaluation of how he or she feels."},
+  {ch:2, term:"Medical Model", def:"Presupposes the existence of illness or disease, thereby emphasizing clinical diagnosis and medical intervention in the treatment of disease or its symptoms."},
+  {ch:2, term:"Planned Rationing (Supply-side Rationing)", def:"Refers to government means to limit the availability of certain health care services by deciding how technology will be dispersed and who will be allowed access to certain types of high-tech services."},
+  {ch:2, term:"Public Health", def:"A wide variety of activities undertaken by state and local governments to ensure conditions that promote optimum health for society as a whole."},
+  {ch:2, term:"Quality of Life", def:"(1) Refers to factors considered important by patients, such as environmental comfort, security, interpersonal relations, personal preferences, and autonomy. (2) Overall satisfaction with life during and following a person's encounter with the health care delivery system."},
+  {ch:2, term:"Subacute Condition", def:"Between acute and chronic but has some acute features. Can be post-acute, requiring further treatment after a brief stay in the hospital. Examples include ventilator and head trauma care."},
+  {ch:2, term:"Value", def:"The quality of care achieved (numerator) divided by the cost of care (denominator)."},
+  // Chapter 3
+  {ch:3, term:"Almshouse (Poorhouse)", def:"Forerunner of today's hospitals and nursing homes; served as an infirmary, old-age facility, mental asylum, homeless shelter, and orphanage, and provided food, shelter, and some basic nursing care."},
+  {ch:3, term:"Asylum", def:"A forerunner of today's inpatient psychiatric facilities. Operated by state governments for patients with untreatable, chronic mental illness."},
+  {ch:3, term:"Corporatization", def:"The transformation of health care delivery in the United States into the domain of large organizations."},
+  {ch:3, term:"Dispensary", def:"Forerunner of today's free and charitable clinics; established around 1900 as an outpatient clinic to provide free care to those who could not afford to pay."},
+  {ch:3, term:"E-health", def:"Availability of health care information and services over the Internet."},
+  {ch:3, term:"Globalization", def:"Various forms of cross-border economic activities."},
+  {ch:3, term:"Health Care Reform", def:"Major changes undertaken by the government to expand health insurance to the uninsured and regulate the financing and delivery of health care."},
+  {ch:3, term:"Means Tested", def:"A government program is referred to as means-tested if the eligibility for benefits is determined by a person's income level."},
+  {ch:3, term:"Organized Medicine", def:"Concerted activities of physicians through the AMA; distinguishes collective efforts from the uncoordinated actions of individual physicians competing in the marketplace."},
+  {ch:3, term:"Part A of Medicare", def:"Provides coverage for hospital care and limited nursing home care."},
+  {ch:3, term:"Part B of Medicare", def:"Government-subsidized voluntary insurance for physician services and outpatient services."},
+  {ch:3, term:"Pesthouse", def:"Operated by local governments during the 18th and mid-19th centuries to quarantine people who contracted a contagious disease such as cholera, smallpox, or typhoid."},
+  {ch:3, term:"Socialized Medicine", def:"Any large-scale government-sponsored expansion of health insurance."},
+  {ch:3, term:"Telemedicine", def:"Delivery of health care using electronic transmission of image data."},
+  {ch:3, term:"Title 18", def:"Title XVIII of the Social Security Amendment of 1965; refers to the three-part Medicare program."},
+  {ch:3, term:"Title 19", def:"Title XIX of the Social Security Amendment of 1965; refers to the Medicaid program."},
+  {ch:3, term:"Voluntary Health Insurance", def:"Private health insurance."},
+  // Chapter 4
+  {ch:4, term:"Advanced Practice Nurse (APRN)", def:"Registered nurse with masters or doctoral degree in nursing, advanced practice license, and national certification. Four areas: Clinical Nurse Specialist (CNS), Certified Registered Nurse Anesthetist (CRNA), Nurse Practitioner (NP), and Certified Nurse Midwife (CNM)."},
+  {ch:4, term:"Allied Health Professional", def:"Person who has received certificate or degree training in a health care-related science and has responsibility for the delivery of health or related services. Includes technicians, assistants, therapists, and technologists."},
+  {ch:4, term:"Allopathic Medicine", def:"Views medical treatment as an active intervention to produce a counteracting reaction in an attempt to neutralize the effects of disease."},
+  {ch:4, term:"Chiropractor", def:"Allied health professional who provides treatment through chiropractic manipulation, physiotherapy, and dietary counseling. Chiropractic care is based on the belief that the body is a self-healing organism."},
+  {ch:4, term:"Dietitian", def:"Allied health professional who ensures institutional foods and diets are prepared according to nutritional standards."},
+  {ch:4, term:"Generalists", def:"In the United States, physicians trained in family medicine/general practice, general internal medicine, and general pediatrics; considered primary care physicians."},
+  {ch:4, term:"Hospitalist", def:"Physician involved in inpatient medicine who manages the care of hospitalized patients, paralleling the roles of primary physicians in an outpatient setting."},
+  {ch:4, term:"Maldistribution", def:"An imbalance of the distribution of health professionals needed to maintain optimal health status of a given population. Includes geographic and specialty maldistribution."},
+  {ch:4, term:"Nonphysician Practitioners (NPPs)", def:"Clinical professionals who provide health care services similar to those of physicians, but do not have an MD or DO degree. Also referred to as midlevel providers."},
+  {ch:4, term:"Occupational Therapist", def:"Allied health professional who helps people improve their ability to perform tasks in their daily living and work environments."},
+  {ch:4, term:"Optometrist", def:"Allied health professional who provides vision care—examination, diagnosis, and correction of vision problems."},
+  {ch:4, term:"Osteopathic Medicine", def:"Emphasizes the musculoskeletal system of the body (e.g., the correction of joints or tissues)."},
+  {ch:4, term:"Pharmacist", def:"Allied health professional who prepares and dispenses prescriptions, provides drug product education, and has expertise on drugs, drug interactions, and generic drug substitution."},
+  {ch:4, term:"Physical Therapist", def:"Allied health professional who provides care for patients with movement dysfunction."},
+  {ch:4, term:"Podiatrist", def:"Allied health professional who treats patients with diseases or deformities of the feet, by performing surgical operations, prescribing medications and corrective devices, and administering physiotherapy."},
+  {ch:4, term:"Psychologist", def:"Allied health professional who provides mental health care; may specialize in clinical, counseling, developmental, educational, industrial, rehabilitation, school, and social domains."},
+  {ch:4, term:"Residency", def:"Graduate medical education in a specialty that takes the form of paid on-the-job training, usually in a hospital."},
+  {ch:4, term:"Social Worker", def:"Allied health professional who helps patients and families cope with problems from long-term illness, injury and rehabilitation, and other issues."},
+  {ch:4, term:"Specialists", def:"Physicians in nonprimary care specialties."},
+  {ch:4, term:"Speech/Language Pathologist", def:"Allied health professional who treats patients with speech and language problems."},
+  // Chapter 5
+  {ch:5, term:"Administrative Information Systems", def:"Designed to assist in carrying out financial and administrative support activities such as payroll, patient accounting, materials management, and office automation."},
+  {ch:5, term:"Biologics", def:"Products derived from living organisms (e.g., vaccines, blood and blood components, allergenics, tissues, etc.)."},
+  {ch:5, term:"Biosimilars", def:"Products that are highly similar to, or are interchangeable with, an already approved biological product."},
+  {ch:5, term:"Clinical Information Systems", def:"Involve the organized processing, storage, and retrieval of information to support patient care delivery."},
+  {ch:5, term:"Clinical Trial", def:"A carefully designed research study in which human subjects participate under controlled observations."},
+  {ch:5, term:"Cost-effectiveness", def:"Step beyond efficacy determination. Weighs benefits against costs. Health care is cost-effective when benefits exceed the costs."},
+  {ch:5, term:"Decision Support Systems", def:"Computer-based information and analytical tools to support managerial decision-making in health care organizations."},
+  {ch:5, term:"Efficacy", def:"Health benefit to be derived from the use of technology; a health care product or service is efficacious when it actually produces some health benefit."},
+  {ch:5, term:"Health Technology Assessment", def:"The evaluation of medical technology to determine its efficacy, safety, and cost-effectiveness."},
+  {ch:5, term:"Meaningful Use", def:"Specific criteria in quality, safety, efficiency, and so on, for the purpose of incentives under the HITECH law."},
+  {ch:5, term:"Medical Informatics", def:"Information technology applications that are designed to improve clinical efficiency, accuracy, and reliability."},
+  {ch:5, term:"Medical Practice Guidelines", def:"Systematically developed protocols to assist practitioners in delivering appropriate health care for specific clinical conditions. Also called clinical practice guidelines."},
+  {ch:5, term:"Nanomedicine", def:"A developing area of medicine in which materials are manipulated at the atomic and molecular levels."},
+  {ch:5, term:"Orphan Drugs", def:"Drugs developed for conditions that affect fewer than 200,000 people in the United States."},
+  {ch:5, term:"Remote Health Services (RHS)", def:"Patient care interactions that are geographically disparate and enabled by telecommunications, information technology, and sensor technology."},
+  {ch:5, term:"Safety", def:"Protection against unnecessary harm from the use of technology."},
+  {ch:5, term:"Technological Imperative", def:"Desire to have state-of-the-art technology available, accompanied by the desire to use it despite its cost."},
+  {ch:5, term:"Technology Diffusion", def:"The proliferation of technology once it is developed."},
+  {ch:5, term:"Telemedicine (Distance Medicine)", def:"Employs telecommunications technology for medical diagnosis and patient care when the provider and the client are separated by distance."},
+  // Chapter 6
+  {ch:6, term:"Balance Bill", def:"The practice of billing the patient for the difference between the provider's actual charges and the amounts paid by third parties."},
+  {ch:6, term:"Beneficiary", def:"A participant in a health insurance plan. Also called the insured or enrollee."},
+  {ch:6, term:"Benefit Period", def:"For Medicare coverage, a benefit period begins with hospitalization and ends when a beneficiary has not been an inpatient in a hospital or skilled nursing facility for 60 consecutive days."},
+  {ch:6, term:"Bundled Charges (Package Pricing)", def:"Set fees that include all related services."},
+  {ch:6, term:"Capitation (Ch. 6)", def:"A method of reimbursement used by HMOs in which the provider is paid a set monthly fee per enrollee and is required to provide all needed services within the set amount."},
+  {ch:6, term:"Case Mix", def:"The overall acuity level in a facility as determined by the severity of the patient's condition."},
+  {ch:6, term:"Categorical Program", def:"A public program that provides benefits to a certain category of people who meet the eligibility criteria to become beneficiaries."},
+  {ch:6, term:"Coinsurance", def:"The proportion of cost sharing between the insurance plan and the insured."},
+  {ch:6, term:"Consumer-driven Health Plans", def:"Savings accounts such as health savings accounts and health reimbursement accounts that put more control and responsibility in the hands of consumers."},
+  {ch:6, term:"Consumer Price Index (CPI)", def:"Measures inflation in the general economy."},
+  {ch:6, term:"Copayment", def:"The amount that the insured must pay out of pocket each time health services are received after the deductible amount has been paid."},
+  {ch:6, term:"Cost Sharing", def:"Sharing of costs between the insured and the financer or insurer."},
+  {ch:6, term:"Deductible", def:"The amount the insured must first pay before any benefits are paid by insurance."},
+  {ch:6, term:"Financing", def:"Any mechanism that gives people the ability to pay for health care services."},
+  {ch:6, term:"Gross Domestic Product (GDP)", def:"Measures the total value of goods and services produced and consumed."},
+  {ch:6, term:"Means-tested Program", def:"A public program in which eligibility is determined by a person's level of income."},
+  {ch:6, term:"Medigap", def:"A private insurance policy purchased by many of the elderly to pay for expenses not covered by Medicare."},
+  {ch:6, term:"Moral Hazard", def:"Consumer behavior that leads to a higher utilization of health care services when the services are covered by insurance."},
+  {ch:6, term:"Per Diem", def:"A daily rate of reimbursement."},
+  {ch:6, term:"Premium", def:"The amount charged for insurance coverage."},
+  {ch:6, term:"Prospective Reimbursement", def:"Uses certain pre-established criteria to determine in advance the amount of reimbursement."},
+  {ch:6, term:"Reinsurance", def:"A mechanism whereby an insurer can cover high-risk losses through insurance from another insurer."},
+  {ch:6, term:"Retrospective Reimbursement", def:"Payment method in which rates are set on the basis of costs already incurred."},
+  {ch:6, term:"Risk", def:"The possibility of a substantial financial loss from some event."},
+  {ch:6, term:"Stop Loss", def:"The maximum out-of-pocket liability that an insured would incur in a given year."},
+  {ch:6, term:"Supply-side Rationing", def:"Restricting the availability of expensive medical technology and specialty care."},
+  {ch:6, term:"Third-party Payers", def:"Insurance companies, Blue Cross/Blue Shield, and the government (for Medicare and Medicaid) that make payment for claims on behalf of the insured."},
+  {ch:6, term:"Underwriting", def:"A systematic technique for evaluating, selecting, classifying, and rating risks."},
+  // Chapter 7
+  {ch:7, term:"Ambulatory Care", def:"Care rendered to patients who come to physicians' offices, outpatient departments of hospitals, and health centers to receive care; outpatient services intended to serve the surrounding community; and certain services transported to the patient."},
+  {ch:7, term:"Community-oriented Primary Care", def:"Incorporates the elements of good primary care delivery and adds a population-based approach to identifying and addressing community health problems."},
+  {ch:7, term:"Complementary and Alternative Medicine", def:"Refers to the broad domain of all health care resources, other than those intrinsic to biomedicine."},
+  {ch:7, term:"Gatekeeping", def:"The use of primary care physicians to coordinate health care services needed by an enrollee in a managed care plan."},
+  {ch:7, term:"Hospice", def:"A cluster of special services for the dying, which blends medical, spiritual, legal, financial, and family-support services. Venues can vary from a specialized facility to a nursing home to the patient's own home."},
+  {ch:7, term:"Medical Home", def:"Patient-centered care based on the principles of the chronic care model. Uses evidence-based guidelines and health information technology, demonstrating 'best practices' to meet patient needs while being accountable for quality and value of care."},
+  {ch:7, term:"Outpatient Services", def:"Any health care services that are not provided based on an overnight stay in which room and board costs are incurred."},
+  {ch:7, term:"Palliative", def:"Serving to relieve or alleviate, such as pharmacological pain management and nausea relief."},
+  {ch:7, term:"Secondary Care", def:"Routine hospitalization, routine surgery, and specialized outpatient care, such as consultation with specialists and rehabilitation. Usually brief and more complex, involving advanced diagnostic and therapeutic procedures."},
+  {ch:7, term:"Surgicenter", def:"A freestanding, ambulatory surgery center that performs various types of surgical procedures on an outpatient basis."},
+  {ch:7, term:"Tertiary Care", def:"The most complex level of care. Typically institution-based, highly specialized, and highly technological. Examples include burn treatment, transplantation, and coronary artery bypass surgery."},
+  {ch:7, term:"Urgent Care Center", def:"A walk-in clinic that is generally open to see patients after normal business hours in the evenings and weekends without having to make an appointment."},
+  {ch:7, term:"Walk-in Clinic", def:"A freestanding, ambulatory clinic in which patients are seen without appointments on a first come, first served basis."},
+  // Chapter 8
+  {ch:8, term:"Academic Medical Center", def:"An organization with active collaboration among a university, medical school, hospital/health system, and health care professionals."},
+  {ch:8, term:"Advance Directives", def:"A patient's expressed wishes with regard to continuation or withdrawal of treatment."},
+  {ch:8, term:"Average Daily Census", def:"Average census over a given period of time."},
+  {ch:8, term:"Average Length of Stay", def:"The average number of days a patient spends in the hospital."},
+  {ch:8, term:"Beneficence", def:"An ethical obligation to do everything possible to relieve suffering."},
+  {ch:8, term:"Capacity", def:"Number of beds set up, staffed, and available for inpatient use."},
+  {ch:8, term:"Census", def:"Number of patients in an inpatient facility on a given day."},
+  {ch:8, term:"Certification", def:"Gives a hospital the authority to participate in the Medicare and Medicaid programs."},
+  {ch:8, term:"Community Hospital", def:"A nonfederal, short-stay hospital whose services are available to the general public."},
+  {ch:8, term:"Conditions of Participation", def:"Standards established by the U.S. Department of Health and Human Services that health care facilities must comply with in order to maintain their certification."},
+  {ch:8, term:"Critical Access Hospital", def:"Medicare designation for a rural hospital that has no more than 25 beds and that provides 24-hour emergency medical services."},
+  {ch:8, term:"Days of Care", def:"Total number of inpatient days incurred by a population over a period of time."},
+  {ch:8, term:"Deemed Status", def:"Hospitals accredited by JCAHO are deemed to also have met the conditions of participation for certification purposes."},
+  {ch:8, term:"Discharges", def:"Number of patients released from hospital beds (including deaths)."},
+  {ch:8, term:"General Hospital", def:"A hospital that provides a variety of services and treats a variety of acute conditions."},
+  {ch:8, term:"Informed Consent", def:"A patient's right to be informed of treatment choices and to accept or not accept certain treatments."},
+  {ch:8, term:"Inpatient", def:"An overnight stay in a health care facility when the patient is formally admitted with a physician's order."},
+  {ch:8, term:"Inpatient Day", def:"A night spent in the hospital by a patient."},
+  {ch:8, term:"Licensure", def:"Licensing of a health care facility, without which it cannot legally operate."},
+  {ch:8, term:"Magnet Hospital", def:"A hospital that has met the criteria for Magnet status established by the American Nurses Association."},
+  {ch:8, term:"Medical Center", def:"Term used by some hospitals, reflecting their high level of specialization and wide scope of services."},
+  {ch:8, term:"Medical Systems", def:"Generally include more than one hospital; deliver a wide array of inpatient and outpatient services and serve large geographical areas."},
+  {ch:8, term:"Nonmaleficence", def:"The ethical obligation to not harm the patient."},
+  {ch:8, term:"Occupancy Rate", def:"Percentage of capacity used over a given period of time."},
+  {ch:8, term:"Outpatient (Ch. 8)", def:"Services provided when the patient is not lodged in a health care institution."},
+  {ch:8, term:"Patient Days", def:"Cumulative census over a given period of time."},
+  {ch:8, term:"Proprietary Hospitals", def:"Operated on a for-profit basis."},
+  {ch:8, term:"Public Hospital", def:"A hospital owned by the federal, state, or local government."},
+  {ch:8, term:"Rural Hospital", def:"A hospital that is located outside a metropolitan statistical area."},
+  {ch:8, term:"Specialty Hospital", def:"A hospital that treats only certain specified illnesses or serves only certain types of patients."},
+  {ch:8, term:"Teaching Hospital", def:"A hospital that offers graduate residency programs approved by the American Medical Association."},
+  {ch:8, term:"Voluntary Hospitals", def:"Private nonprofit hospitals."},
+  // Chapter 9
+  {ch:9, term:"Accountable Care Organization (ACO)", def:"An integrated group of providers, including hospitals, physician group practices, and others, who provide coordinated care and take responsibility for quality and efficiency."},
+  {ch:9, term:"Acquisition", def:"Purchase of one organization by another. The acquired organization ceases to exist."},
+  {ch:9, term:"Alliance", def:"An agreement between two or more organizations to share their resources without joint ownership of assets."},
+  {ch:9, term:"Carve-out", def:"A special contract to cover specialized services that are funded by a managed care organization separately from regular capitation."},
+  {ch:9, term:"Discharge Planning", def:"An estimate of how long a patient will be in the hospital, what the outcome is likely to be, and whether there will be any special requirements at discharge."},
+  {ch:9, term:"Horizontal Integration", def:"Expansion of an organization into its existing core product or service."},
+  {ch:9, term:"Integrated Delivery System (Ch. 9)", def:"Several organizations under one ownership that can provide a full array of health care services, including hospital inpatient care, surgical services, primary care, home health care, long-term care, and specialized rehabilitation."},
+  {ch:9, term:"Joint Venture", def:"Two or more institutions share ownership in a new organization created to pursue a common purpose."},
+  {ch:9, term:"Medical Loss Ratio", def:"The percentage of the insurance premium that is spent on health care services."},
+  {ch:9, term:"Merger", def:"Two organizations agree to unify by bringing their assets together and operating under a new name."},
+  {ch:9, term:"Overutilization", def:"Medical services that are not necessary are delivered."},
+  {ch:9, term:"Physician–Hospital Organization (PHO)", def:"Formed through legal alliances between hospitals and physicians."},
+  {ch:9, term:"Precertification", def:"Obtaining preapproval for certain services from the plan administrators."},
+  {ch:9, term:"Underutilization", def:"Occurs when medically necessary care is not delivered."},
+  {ch:9, term:"Utilization Review", def:"The process of evaluating the appropriateness of services provided."},
+  {ch:9, term:"Vertical Integration", def:"Links services that are at different stages in the production process of health care; for example, organization of preventive services, primary care, acute care, and postacute service delivery around a hospital."},
+  {ch:9, term:"Virtual Integration", def:"A health care network created through contractual arrangements."},
+  {ch:9, term:"Virtual Organization", def:"Formed when two or more organizations create a new entity through contractual arrangements."},
+  // Chapter 10
+  {ch:10, term:"Activities of Daily Living (ADLs)", def:"Critical tasks of daily living: eating, bathing, dressing, toileting, bowel and bladder control, transferring."},
+  {ch:10, term:"Adaptive Rehabilitation", def:"To improve function despite deficits that remain."},
+  {ch:10, term:"Adult Day Care", def:"A daytime, community-based group program designed to meet the needs of functionally and/or cognitively impaired adults and to provide partial respite to family caregivers."},
+  {ch:10, term:"Adult Foster Care", def:"Services provided by small, family-run homes to non-related adults who are unable to care for themselves."},
+  {ch:10, term:"Case Management", def:"A method of linking, managing, and coordinating services to meet the varied and changing needs of long-term care clients."},
+  {ch:10, term:"Chronic Conditions (Ch. 10)", def:"Persistent and recurring health consequences lasting over a long period and that are generally irreversible."},
+  {ch:10, term:"Cognitive Impairment", def:"A mental disorder indicated by memory and learning issues, inability to concentrate, and difficulty making decisions."},
+  {ch:10, term:"Comorbidity", def:"Coexistence of multiple health problems."},
+  {ch:10, term:"Custodial Care", def:"Basic assistance provided in a protective environment. Does not include active medical or rehabilitative treatments."},
+  {ch:10, term:"Developmental Disability", def:"Dysfunction that begins in early childhood and is often accompanied by diminished mental capacity."},
+  {ch:10, term:"Dual Certification", def:"SNF and NF certifications that allow a facility to admit both Medicare and Medicaid patients."},
+  {ch:10, term:"Hospice (Ch. 10)", def:"End-of-life care that includes a cluster of services for the terminally ill."},
+  {ch:10, term:"Instrumental Activities of Daily Living (IADLs)", def:"Activities necessary for living independently in the community."},
+  {ch:10, term:"Palliation", def:"Relief from unpleasant symptoms such as pain or nausea."},
+  {ch:10, term:"Private-pay Patients", def:"Patients who must finance their care from out-of-pocket funds and/or through insurance. They are not covered by either Medicare or Medicaid."},
+  {ch:10, term:"Quality of Life (Ch. 10)", def:"Total living experience that results in overall satisfaction with one's life."},
+  {ch:10, term:"Respite Care", def:"Any long-term care service that enables family caregivers to get temporary relief from caregiving responsibilities."},
+  {ch:10, term:"Restorative Care", def:"Therapeutic interventions designed to help patients regain or improve function."},
+  {ch:10, term:"Senior Centers", def:"Local community centers where older adults can congregate, socialize, and often have a meal."},
+  {ch:10, term:"Skilled Nursing Care", def:"Medically oriented care that is authorized by a physician and provided by a licensed nurse."},
+  {ch:10, term:"Subacute Care", def:"A blend of intensive medical, nursing, and other services that are technically complex and provided in an LTC setting."},
+  // Chapter 11
+  {ch:11, term:"Chronic Illness", def:"An illness is considered chronic if a disease or injury with long-term (3 months or more) conditions or symptoms is present."},
+  {ch:11, term:"Dependency", def:"Refers to the special circumstances that children face that require others to recognize and respond to their health needs."},
+  {ch:11, term:"Developmental Vulnerability", def:"Refers to the rapid and cumulative physical and emotional changes that characterize childhood and the potential effects that illness, injury, or untoward family and social circumstances can have on a child's life-course trajectory."},
+  {ch:11, term:"Enabling Characteristics", def:"Include socioeconomic status, individual assets, and various mediating factors."},
+  {ch:11, term:"Mediating Factors", def:"Associated with the use of health care services (e.g., health insurance, access to health care, quality of health care)."},
+  {ch:11, term:"Need Attributes", def:"Include self-perceived or professionally evaluated health status and quality-of-life indicators."},
+  {ch:11, term:"New Morbidities", def:"Include drug and alcohol abuse, obesity, family and neighborhood violence, emotional disorders, and learning problems."},
+  {ch:11, term:"Predisposing Characteristics", def:"Attributes that predispose individuals to vulnerability, including demographic characteristics, belief systems, and social structure variables. They influence vulnerability status because they are associated with social position, access to resources, health behaviors, and variations in health status."},
+  {ch:11, term:"Quality-of-life Indicators", def:"Include factors such as the ability to perform ADLs and IADLs; social limitations; cognitive limitations; and limitations in work, housework, or school."},
+  {ch:11, term:"Socioeconomic Status", def:"Associated with social position, access to resources, and variations in health status (e.g., income, education, employment status, and occupation)."},
+  {ch:11, term:"Usual Source of Care", def:"A single provider or place where patients obtain the majority of their health care. Having a usual source of care is associated with greater coordination of care."},
+  {ch:11, term:"Vulnerability", def:"Denotes susceptibility to negative events. From a health perspective, refers to the likelihood of experiencing poor health or illness, which can be manifested physically, psychologically, and socially."},
+  // Chapter 12
+  {ch:12, term:"Access to Care", def:"The ability to obtain needed, affordable, convenient, acceptable, and effective personal health services in a timely manner."},
+  {ch:12, term:"Administrative Costs", def:"Costs associated with the management of financing, insurance, delivery, and payment functions, including enrollment, contracting with providers, processing claims, monitoring utilization, and marketing."},
+  {ch:12, term:"All-payer Systems", def:"Centralized controls allow cost-containment efforts to sweep through the entire health care delivery system."},
+  {ch:12, term:"Clinical Practice Guidelines (Ch. 12)", def:"Explicit descriptions of preferred clinical processes for managing a clinical problem based on research evidence, or consensus in the absence of evidence."},
+  {ch:12, term:"Cost-efficient", def:"When the benefit received is greater than the cost incurred in providing the service. Additional services beyond the optimal point produce diminishing marginal returns."},
+  {ch:12, term:"Cost Shifting", def:"The ability of providers to make up for lost revenues in one area by increasing utilization or charging higher prices in other areas that are free of controls."},
+  {ch:12, term:"Critical Pathway", def:"A timeline that identifies planned medical interventions along with expected patient outcomes for a specific diagnosis or class of medical conditions."},
+  {ch:12, term:"Defensive Medicine", def:"Tests and services that are not medically justified but rather are performed by physicians to protect themselves against potential malpractice lawsuits."},
+  {ch:12, term:"Demand-side Incentives", def:"Cost-sharing mechanisms that place a larger cost burden on consumers, encouraging them to be more cost conscious in selecting insurance plans and more judicious in their utilization of services."},
+  {ch:12, term:"Electronic Health Records (EHRs)", def:"Patients' medical records stored in a digital format that can be accessed on a computer on a network."},
+  {ch:12, term:"Fraud", def:"Involves a knowing disregard of the truth; occurs when billing claims or cost reports are intentionally falsified. May also occur when more services are provided than are medically necessary or when services not provided are billed to third-party payers."},
+  {ch:12, term:"Health Planning", def:"An undertaking by the government to align and distribute health care resources in a manner that would achieve desired health outcomes for all people."},
+  {ch:12, term:"Medical Model (Ch. 12)", def:"Emphasizes medical intervention after a person has become sick. Prevention and lifestyle/behavior changes to promote health are de-emphasized."},
+  {ch:12, term:"Outcome", def:"The effects or final results obtained from utilizing the structure and processes of health care delivery."},
+  {ch:12, term:"Overutilization (Overuse)", def:"Occurs when the costs or risks of treatment outweigh the benefits, yet additional care is delivered."},
+  {ch:12, term:"Payer-driven Price Competition", def:"Occurs when employers shop for the best value in premiums and benefits packages, and when MCOs shop for the best value from providers."},
+  {ch:12, term:"Peer Review", def:"The general process of medical review of utilization and quality carried out directly by or under the supervision of physicians."},
+  {ch:12, term:"Process (Quality)", def:"The specific way in which care is provided. Examples include correct diagnostic tests, correct prescriptions, accurate drug administration, waiting time to see a physician, and interpersonal aspects of care delivery."},
+  {ch:12, term:"Quality", def:"The degree to which health services for individuals and populations increase the likelihood of desired health outcomes and are consistent with current professional knowledge."},
+  {ch:12, term:"Resource-based Relative Value Scale (RBRVS)", def:"Physicians are paid according to relative value units established for more than 7,000 covered services, with a volume performance standard to contain the annual rate of growth in Medicare physician payments."},
+  {ch:12, term:"Risk Management", def:"Consists of proactive efforts to prevent adverse events related to clinical care and facilities operations, especially focused on avoiding medical malpractice."},
+  {ch:12, term:"Small-area Variations", def:"Wide variations in treatment patterns for similar patients."},
+  {ch:12, term:"Structure (Quality)", def:"The relatively stable characteristics of care providers, of the tools and resources they have at their disposal, and of the physical and organizational settings in which they work."},
+  {ch:12, term:"Supply-side Regulation", def:"Typically refers to antitrust laws prohibiting business practices that stifle competition among providers, such as price fixing, price discrimination, exclusive contracting, and anticompetitive mergers."},
+  {ch:12, term:"Underutilization (Underuse)", def:"Occurs when the benefits of an intervention outweigh its risks or costs, yet the intervention is not used."},
+  {ch:12, term:"Utilization Controls", def:"Used in managed care to eliminate unnecessary or inappropriate services by intervening in provider decisions to ensure that only appropriate and necessary services are provided in an efficient manner."},
+  // Chapter 13
+  {ch:13, term:"Allocative Tools", def:"Policy used by government for the direct provision of income, services, or goods to certain groups of individuals or institutions."},
+  {ch:13, term:"Distributive Policies", def:"Spread benefits throughout society. Typical examples include funding medical research through the NIH, hospital construction under the Hill-Burton program, and the establishment of new institutions like HMOs."},
+  {ch:13, term:"Health Policy", def:"The aggregate of principles, stated or unstated, that characterize the distribution of resources, services, and political influences that impact on the health of the population."},
+  {ch:13, term:"Public Policies", def:"Authoritative decisions made in the legislative, executive, or judicial branches of government that are intended to direct or influence the actions, behaviors, or decisions of others."},
+  {ch:13, term:"Redistributive Policies", def:"Take resources from one group and give it to another—a system that often creates visible beneficiaries and payers."},
+  {ch:13, term:"Regulatory Tools", def:"Policy used by government to prescribe and control the behavior of a particular target group by monitoring the group and imposing sanctions if it fails to comply."},
+  // Chapter 14
+  {ch:14, term:"Cultural Competence", def:"Knowledge, skills, attitudes, and behaviors required of a health care practitioner to provide optimal services to persons from a wide range of cultural and ethnic backgrounds."},
+  {ch:14, term:"Drug Design", def:"A process to shorten the discovery of new drugs."},
+  {ch:14, term:"Molecular Medicine", def:"A branch of medicine that deals with understanding the role that genes play in disease processes and treatment of diseases through gene therapy."},
+  {ch:14, term:"Single-payer System", def:"A national health care program in which the financing and insurance functions are taken over by the federal government."},
+  {ch:14, term:"Universal Access", def:"The ability of all the insured to get some degree of access to health care services."},
+];
+
+let deck = [...ALL_CARDS];
+let current = 0;
+let known = new Set();
+let study = new Set();
+let isFlipped = false;
+let studyMode = false;
+
+function filterCards() {
+  const ch = document.getElementById('chapterFilter').value;
+  if (ch === 'all') deck = [...ALL_CARDS];
+  else deck = ALL_CARDS.filter(c => c.ch == ch);
+  known.clear(); study.clear();
+  current = 0; studyMode = false;
+  showCard(); updateStats();
+  document.getElementById('completion').style.display = 'none';
+}
+
+function showCard() {
+  if (deck.length === 0) return;
+  const card = deck[current];
+  document.getElementById('frontChapter').textContent = `Chapter ${card.ch}`;
+  document.getElementById('backChapter').textContent = `Chapter ${card.ch}`;
+  document.getElementById('cardTerm').textContent = card.term;
+  document.getElementById('cardDefinition').textContent = card.def;
+  document.getElementById('cardCount').textContent = `${current + 1} / ${deck.length}`;
+  document.getElementById('flashcard').classList.remove('flipped');
+  isFlipped = false;
+}
+
+function flipCard() {
+  isFlipped = !isFlipped;
+  document.getElementById('flashcard').classList.toggle('flipped', isFlipped);
+}
+
+function nextCard() {
+  if (current < deck.length - 1) { current++; showCard(); }
+  else checkCompletion();
+}
+
+function prevCard() {
+  if (current > 0) { current--; showCard(); }
+}
+
+function markCard(status) {
+  const idx = current;
+  if (status === 'know') { known.add(idx); study.delete(idx); }
+  else { study.add(idx); known.delete(idx); }
+  updateStats();
+  if (current < deck.length - 1) { current++; showCard(); }
+  else checkCompletion();
+}
+
+function updateStats() {
+  document.getElementById('totalCount').textContent = deck.length;
+  document.getElementById('knownCount').textContent = known.size;
+  document.getElementById('studyCount').textContent = study.size;
+  const pct = deck.length > 0 ? (known.size / deck.length * 100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function checkCompletion() {
+  const reviewed = known.size + study.size;
+  if (reviewed >= deck.length || current >= deck.length - 1) {
+    const pct = deck.length > 0 ? Math.round(known.size / deck.length * 100) : 0;
+    document.getElementById('finalScore').textContent = `${pct}% Known`;
+    const msg = pct === 100 ? "Perfect! You know all the terms!" :
+      pct >= 70 ? "Great work! Review the ones you missed." :
+      "Keep studying—you've got this!";
+    document.getElementById('completionMsg').textContent = msg;
+    document.getElementById('completion').style.display = 'flex';
+  }
+}
+
+function shuffleCards() {
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  known.clear(); study.clear(); current = 0; studyMode = false;
+  showCard(); updateStats();
+  document.getElementById('completion').style.display = 'none';
+}
+
+function resetProgress() {
+  known.clear(); study.clear(); current = 0;
+  showCard(); updateStats();
+  document.getElementById('completion').style.display = 'none';
+}
+
+function studyUnknown() {
+  const toStudy = deck.filter((_, i) => !known.has(i));
+  if (toStudy.length === 0) { alert("You know all the cards! Try shuffling for a new round."); return; }
+  deck = toStudy;
+  known.clear(); study.clear(); current = 0; studyMode = true;
+  showCard(); updateStats();
+  document.getElementById('completion').style.display = 'none';
+}
+
+function restartDeck() {
+  filterCards();
+}
+
+// Keyboard navigation
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') nextCard();
+  if (e.key === 'ArrowLeft') prevCard();
+  if (e.key === ' ') { e.preventDefault(); flipCard(); }
+  if (e.key === 'k' || e.key === 'K') markCard('know');
+  if (e.key === 's' || e.key === 'S') markCard('study');
+});
+
+showCard(); updateStats();
+</script>
+</body>
+</html>
